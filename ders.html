@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
-<meta name="surum" content="3">
+<meta name="surum" content="5">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sosyal Bilimlerde Araştırma Yöntemleri — Mikroöğretim</title>
 <meta name="description" content="On iki hafta, yirmi dört ders. Bir kanaat ne zaman kanıta dönüşür?">
@@ -52,7 +52,7 @@
 </head>
 <body>
 <div id="uyg"><div class="yukleniyor">Yükleniyor…</div></div>
-<script>window.SBAY_AYAR = {"kip": "", "ders": "SBAY", "dersAdi": "Sosyal Bilimlerde Araştırma Yöntemleri", "eposta": "hidirkaraduman@anadolu.edu.tr", "url": "", "anon": "", "tuz": ""};</script>
+<script>window.SBAY_AYAR = {"kip": "", "ders": "SBAY", "dersAdi": "Sosyal Bilimlerde Araştırma Yöntemleri", "belgeTuz": "sbay-2026-k7Qm3XpR9vLtZ2nH", "eposta": "hidirkaraduman@anadolu.edu.tr", "url": "", "anon": "", "tuz": ""};</script>
 <script src="videolar.js"></script>
 
 <script>
@@ -24817,13 +24817,13 @@ window.AB_KOPRU = {};
     var iki = function (n) { return (n < 10 ? '0' : '') + n; };
     var tarih = String(d.getFullYear()).slice(2) + iki(d.getMonth() + 1) + iki(d.getDate());
     var govde = no + '.' + (bitHex + puanHex).toUpperCase() + '.' + tarih;
-    return 'BTT.' + govde + '.' + imza(opts.tuz, govde + '.' + (opts.ders || ''), 10);
+    return 'SBAY.' + govde + '.' + imza(opts.tuz, govde + '.' + (opts.ders || ''), 10);
   }
 
   function kodCoz(kod, tuz, dersKodu, dersSayisi) {
     var t = String(kod || '').trim().toUpperCase().replace(/\s+/g, '');
     var p = t.split('.');
-    if (p.length !== 5 || p[0] !== 'BTT') return { ok: false, hata: 'Kodun biçimi tanınmadı.' };
+    if (p.length !== 5 || p[0] !== 'SBAY') return { ok: false, hata: 'Kodun biçimi tanınmadı.' };
     var no = p[1], veri = p[2], tarih = p[3], sig = p[4];
     var govde = no + '.' + veri + '.' + tarih;
     if (imza(tuz, govde + '.' + (dersKodu || ''), 10) !== sig) {
@@ -25452,6 +25452,105 @@ class Component extends DCLogic {
   }
 
   // ---------- kanıt kipi (sunucusuz doğrulama) ----------
+  // ---------- katılım belgesi ----------
+  // Öğrenci adını yazar, basar. Belge tarayıcıda üretilir; hiçbir veri
+  // sunucuya gitmez.
+  belgeYazdir = () => {
+    const ad = String(this.state.belgeAd !== undefined
+      ? this.state.belgeAd : (this.state.name || '')).trim();
+    const no = String(this.state.belgeNo || '').trim();
+    if (!ad) { this.showToast('Belgeye yazılacak adı yazın.'); return; }
+    const html = this.belgeHtml(ad, no);
+    const eski = document.getElementById('belgeCerceve');
+    if (eski) eski.remove();
+    const f = document.createElement('iframe');
+    f.id = 'belgeCerceve';
+    f.setAttribute('title', 'Katılım belgesi');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(f);
+    const d = f.contentWindow.document;
+    d.open(); d.write(html); d.close();
+    const bas = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} };
+    if (d.readyState === 'complete') setTimeout(bas, 120);
+    else f.onload = () => setTimeout(bas, 120);
+  };
+
+  belgeHtml(ad, no) {
+    const esc = x => String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const ids = this.allLessonIds();
+    const bitti = ids.filter(i => this.lessonDone(i)).length;
+    const prog = this.state.progress || {};
+    const sinav = SECTIONS.map(x => {
+      const e = prog['exam' + x.num];
+      return { num: x.num, baslik: x.title, puan: e && e.passed ? (e.score | 0) : null };
+    });
+    const bugun = new Date();
+    const AY = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos',
+                'Eylül','Ekim','Kasım','Aralık'];
+    const tarih = bugun.getDate() + ' ' + AY[bugun.getMonth()] + ' ' + bugun.getFullYear();
+    const satirlar = sinav.map(x =>
+      '<tr><td>Bölüm ' + x.num + ' · ' + esc(x.baslik) + '</td><td class="p">' +
+      (x.puan === null ? '—' : x.puan + '/10') + '</td></tr>').join('');
+    const dersAdi = esc(this.ayar().dersAdi || 'Sosyal Bilimlerde Araştırma Yöntemleri');
+
+    return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">' +
+      '<title>Katılım Belgesi — ' + esc(ad) + '</title><style>' +
+      '@page { size: A4; margin: 16mm }' +
+      'html,body{margin:0;padding:0}' +
+      "body{font-family:'Segoe UI',Calibri,system-ui,sans-serif;color:#202020;" +
+      'line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.cer{border:2px solid #1F4D78;padding:11mm 13mm;position:relative;min-height:231mm;' +
+      'box-sizing:border-box}' +
+      '.cer:before{content:"";position:absolute;inset:4mm;border:0.6mm solid #C8A24C}' +
+      '.ic{position:relative}' +
+      '.ku{font-size:10pt;letter-spacing:.22em;text-transform:uppercase;color:#4A5560;' +
+      'font-weight:700;text-align:center}' +
+      '.alt{font-size:10.5pt;color:#4A5560;text-align:center;margin-top:3mm}' +
+      'h1{font-family:Georgia,serif;font-size:25pt;color:#1F4D78;text-align:center;' +
+      'margin:9mm 0 2mm;font-weight:600;line-height:1.15}' +
+      '.tur{font-size:13pt;color:#2E74B5;text-align:center;letter-spacing:.14em;' +
+      'text-transform:uppercase;font-weight:700;margin-bottom:8mm}' +
+      '.ad{font-family:Georgia,serif;font-size:22pt;text-align:center;color:#1F4D78;' +
+      'border-bottom:0.4mm solid #C8A24C;display:inline-block;padding:0 8mm 2mm}' +
+      '.ortala{text-align:center;margin:5mm 0 3mm}' +
+      '.no{font-size:11pt;color:#4A5560;text-align:center}' +
+      '.gov{font-size:11.5pt;margin:7mm 0 5mm;text-align:center;max-width:150mm;' +
+      'margin-left:auto;margin-right:auto}' +
+      'table{border-collapse:collapse;width:100%;margin:0 auto;font-size:10.5pt}' +
+      'td{border-bottom:0.2mm solid #DDE2E6;padding:2.6mm 2mm}' +
+      'td.p{text-align:right;font-weight:700;color:#1F4D78;width:28mm}' +
+      '.ozet{display:flex;justify-content:center;gap:14mm;margin:6mm 0 2mm;text-align:center}' +
+      '.ozet b{display:block;font-family:Georgia,serif;font-size:19pt;color:#1F4D78}' +
+      '.ozet span{font-size:9.5pt;color:#4A5560}' +
+      '.imza{margin-top:9mm;display:flex;justify-content:space-between;align-items:flex-end;' +
+      'font-size:10pt;color:#4A5560}' +
+      '.imza .ciz{border-top:0.3mm solid #8A9099;padding-top:2mm;width:62mm;text-align:center}' +
+      '.kod{margin-top:7mm;border-top:0.2mm solid #DDE2E6;padding-top:3.5mm;font-size:8.5pt;' +
+      'color:#6A7078;text-align:center;word-break:break-all;line-height:1.5}' +
+      '.kod code{font-family:Consolas,monospace;font-size:9.5pt;color:#1F4D78;' +
+      'letter-spacing:.04em}' +
+      '</style></head><body><div class="cer"><div class="ic">' +
+      '<div class="ku">Anadolu Üniversitesi</div>' +
+      '<div class="alt">Eğitim Bilimleri Enstitüsü · Sosyal Bilgiler Eğitimi Yüksek Lisans Programı</div>' +
+      '<h1>' + dersAdi + '</h1>' +
+      '<div class="tur">Katılım Belgesi</div>' +
+      '<div class="ortala"><span class="ad">' + esc(ad) + '</span></div>' +
+      (no ? '<div class="no">Öğrenci numarası: ' + esc(no) + '</div>' : '') +
+      '<div class="gov">Yukarıda adı yazılı öğrenci, bu dersin mikroöğretim platformundaki ' +
+      'yirmi dört dersin tamamını — her birinde Oku, İzle, Değerlendirme, Görev ve ' +
+      'Üret ve Paylaş adımlarını — tamamlamış ve dört bölüm sınavının tamamını ' +
+      'geçmiştir.</div>' +
+      '<div class="ozet"><div><b>' + bitti + '/' + ids.length + '</b><span>tamamlanan ders</span></div>' +
+      '<div><b>' + sinav.filter(x => x.puan !== null).length + '/' + sinav.length +
+      '</b><span>bölüm mührü</span></div>' +
+      '<div><b>%' + Math.round(bitti / ids.length * 100) + '</b><span>genel ilerleme</span></div></div>' +
+      '<table>' + satirlar + '</table>' +
+      '<div class="imza"><div>Belge tarihi: ' + tarih + '</div>' +
+      '<div class="ciz">Prof. Dr. Hıdır Karaduman<br>Ders yürütücüsü</div></div>' +
+      '</div></div></body></html>';
+  }
+
   kanitKipi() { const a = this.ayar(); return a.kip === 'kanit' && !!a.tuz && !this.scormKipi(); }
   scormKipi() { return !!this._scorm; }
   bolumNolari() { return SECTIONS.map(x => x.num); }
@@ -26089,7 +26188,7 @@ class Component extends DCLogic {
       { n: 2, t: 'Dersler sırayla açılır; tamamladığınız derse dilediğiniz an geri dönebilirsiniz.' },
       { n: 3, t: 'Her haftanın ikinci dersi o haftanın Uygulama Yaprağı’na bağlanır; yapraklar üst üste birikerek araştırma önerinizi oluşturur.' },
       { n: 4, t: 'Bir bölümün dersleri bitince 10 soruluk bölüm sınavı açılır; 5 doğru yeterlidir. Her soruda bir ipucu hakkınız vardır ve ikinci denemeden sonra bölüm kendiliğinden açılır.' },
-      { n: 5, t: 'Dört bölümün sınavı da geçilince karneniz tamamlanır.' },
+      { n: 5, t: 'Dört bölümün sınavı da geçilince katılım belgeniz açılır; adınızı yazıp yazdırabilir ya da PDF olarak kaydedebilirsiniz.' },
     ];
     v.stepCards = [
       { name: 'Oku', desc: 'Sayfalı ders metni; tanım, örnek ve dikkat kutuları' },
@@ -26406,8 +26505,15 @@ class Component extends DCLogic {
       v.certRule2 = full ? 'oklch(0.4 0.04 78)' : 'oklch(0.88 0.04 78)';
       v.certTitle = full ? 'Katılım belgesi açıldı' : 'Katılım belgesi henüz açılmadı';
       v.certText = full
-        ? (st.name ? st.name + ', ' : '') + 'yirmi dört dersin tamamını bitirdiniz; dört bölüm sınavının tamamını geçtiniz. Bu belgeyi dersin öğretim elemanına iletebilirsiniz.'
-        : 'Altı bölümün sınavı da geçildiğinde katılım belgeniz burada açılır.';
+        ? (st.name ? st.name + ', ' : '') + 'yirmi dört dersin tamamını bitirdiniz; dört bölüm sınavının tamamını geçtiniz. Aşağıya adınızı ve öğrenci numaranızı yazıp belgenizi yazdırabilir ya da PDF olarak kaydedebilirsiniz.'
+        : 'Dört bölümün sınavı da geçildiğinde katılım belgeniz burada açılır.';
+      v.certFull = full;
+      v.belgeAd = st.belgeAd !== undefined ? st.belgeAd : (st.name || '');
+      v.belgeNo = st.belgeNo !== undefined ? st.belgeNo
+        : ((st.no && st.no !== 'konuk') ? st.no : '');
+      v.onBelgeAd = (e) => this.setState({ belgeAd: e.target.value });
+      v.onBelgeNo = (e) => this.setState({ belgeNo: e.target.value });
+      v.belgeYazdir = this.belgeYazdir;
     }
 
     // ---------- aydınlatma metni ----------
@@ -26500,7 +26606,7 @@ window.addEventListener('DOMContentLoaded', function () {
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
           <input value="{{nameDraft}}" onInput="{{onName}}" onKeyDown="{{onNameKey}}" placeholder="Adınız" style="width:240px;background:oklch(0.27 0.02 55);border-color:oklch(0.38 0.02 55);color:oklch(0.95 0.01 78)">
           <button onClick="{{start}}" class="btnp" style="background:oklch(0.62 0.16 42)">{{startLabel}}</button>
-          <div style="font-size:12px;color:oklch(0.6 0.015 60)">Çalışmanız yalnızca bu cihazda saklanır. <span style="opacity:0.75">· Sürüm 3 (3 Kasım 2026)</span></div>
+          <div style="font-size:12px;color:oklch(0.6 0.015 60)">Çalışmanız yalnızca bu cihazda saklanır. <span style="opacity:0.75">· Sürüm 5 (26 Aralık 2026)</span></div>
         </div>
         </sc-if>
       </div>
@@ -27164,6 +27270,20 @@ window.addEventListener('DOMContentLoaded', function () {
       <div style="font-size:13.8px;line-height:1.7;color:{{certSub}};margin-top:12px;max-width:520px;margin-left:auto;margin-right:auto">{{certText}}</div>
     </div>
   </div>
+  <sc-if value="{{certFull}}" hint-placeholder-val="{{ false }}">
+    <div style="margin-top:26px;border:1px solid oklch(0.89 0.012 70);background:oklch(0.985 0.008 78);padding:24px 28px">
+      <div class="kick" style="font-size:10px;color:oklch(0.52 0.14 42)">Belgeyi hazırlayın</div>
+      <div style="font-size:13.2px;color:oklch(0.42 0.018 60);line-height:1.65;margin-top:8px;max-width:600px">Ad belgenin üzerine yazılır; öğrenci numarası isteğe bağlıdır. Hiçbir bilgi sunucuya gönderilmez.</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+        <input value="{{belgeAd}}" onInput="{{onBelgeAd}}" placeholder="Ad soyad" style="flex:1 1 220px;min-width:0">
+        <input value="{{belgeNo}}" onInput="{{onBelgeNo}}" placeholder="Öğrenci numarası" style="flex:1 1 180px;min-width:0">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
+        <button onClick="{{belgeYazdir}}" class="btnp">Belgeyi yazdır / PDF kaydet</button>
+      </div>
+      <div style="font-size:12.2px;color:oklch(0.56 0.018 60);margin-top:12px;line-height:1.6">Açılan yazdırma penceresinden kâğıda basabilir ya da “PDF olarak kaydet”i seçerek dosya hâlinde saklayabilirsiniz.</div>
+    </div>
+  </sc-if>
 </div>
 </sc-if>
 
